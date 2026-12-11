@@ -28,3 +28,18 @@ jobs:
         run: |
           test ! -e .env
           test ! -d projects
+      - name: Install browser acceptance dependencies
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Exercise real editor and export bundle
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/cartapress-preview.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/cartapress-preview.log' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/ >/dev/null
+          CARTAPRESS_URL=http://127.0.0.1:4173/ python tests/studio_acceptance.py
