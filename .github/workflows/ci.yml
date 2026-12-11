@@ -43,3 +43,11 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:4173/ >/dev/null
           CARTAPRESS_URL=http://127.0.0.1:4173/ python tests/studio_acceptance.py
+
+      - name: Retain fictional acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartapress-fictional-review
+          path: qa-evidence/
+          if-no-files-found: error
+          retention-days: 7
