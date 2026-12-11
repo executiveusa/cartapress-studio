@@ -1,3 +1,4 @@
+import snapshot from '$lib/catalog.snapshot.json';
 import { json } from '@sveltejs/kit';
 import { ORIGIN_URL, parseReferenceHtml } from '$lib/catalog.mjs';
 let cache: { items:any[]; expires:number }|null=null;
@@ -12,6 +13,6 @@ export async function GET({fetch}) {
     return json({items,total:items.length,source:'attributed-external-visual-references'},{headers:{'Cache-Control':'public, s-maxage=600'}});
   } catch(e){
     if(cache)return json({items:cache.items,total:cache.items.length,source:'stale-cached'},{headers:{'Cache-Control':'no-cache'}});
-    return json({items:[],total:0,error:'Inspiration source temporarily unavailable. No external images have been copied.'},{status:503});
+    return json({items:snapshot,total:snapshot.length,source:'pinned-reference-metadata'},{headers:{'Cache-Control':'no-cache'}});
   }
 }

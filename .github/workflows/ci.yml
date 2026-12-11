@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -28,3 +28,26 @@ jobs:
         run: |
           test ! -e .env
           test ! -d projects
+      - name: Install browser acceptance dependencies
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Exercise real editor and export bundle
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/cartapress-preview.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; cat /tmp/cartapress-preview.log' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/ >/dev/null
+          CARTAPRESS_URL=http://127.0.0.1:4173/ python tests/studio_acceptance.py
+
+      - name: Retain fictional acceptance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartapress-fictional-review
+          path: qa-evidence/
+          if-no-files-found: error
+          retention-days: 7
