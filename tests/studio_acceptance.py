@@ -1,5 +1,6 @@
 """Run against a reachable preview: CARTAPRESS_URL=https://... python tests/studio_acceptance.py."""
 import asyncio, os, io, json, zipfile, struct
+from pathlib import Path
 from playwright.async_api import async_playwright
 
 async def main():
@@ -24,6 +25,13 @@ async def main():
             assert "QA Soup" in json.dumps(items)
             assert "QA Salad" in json.dumps(items)
             assert "QA Soup" in z.read("digital/mobile-menu.html").decode()
+        # Fictional QA data only; retain reviewable evidence, not client records.
+        evidence = Path(os.environ.get('CARTAPRESS_EVIDENCE_DIR', 'qa-evidence'))
+        evidence.mkdir(parents=True, exist_ok=True)
+        (evidence / 'fictional-menu.zip').write_bytes(Path(await download.path()).read_bytes())
+        await page.screenshot(path=str(evidence / 'mobile-editor.png'), full_page=True)
+        await page.set_viewport_size({'width':1320,'height':900})
+        await page.screenshot(path=str(evidence / 'desktop-editor.png'), full_page=True)
         await browser.close()
         print("PASS: manual menu, SVG text, PDF signature, PNG dimensions, JSON and HTML")
 if __name__=="__main__":
